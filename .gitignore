@@ -48,3 +48,10 @@ Thumbs.db
 /tmp/
 *.tmp
 delete_me.txt
+
+# local
+.venv/
+.pytest_cache/
+e2e/.env
+e2e/.kubeconfig
+private/
