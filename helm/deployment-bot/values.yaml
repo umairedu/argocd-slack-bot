@@ -1,0 +1,94 @@
+nameOverride: "deployment-bot"
+namespace: argocd
+
+image:
+  repository: umairedu/argocd-slack-bot
+  pullPolicy: IfNotPresent
+# image tag; empty uses the chart's appVersion
+tag_version: ""
+
+imagePullSecrets: []
+replicaCount: 1
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 5000
+  name: deployment-bot
+
+# Slack calls the bot from the internet, so it needs a public HTTPS address.
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: deployment-bot.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: deployment-bot-cert
+      hosts:
+        - deployment-bot.example.com
+
+resources:
+  limits:
+    cpu: 300m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 100%
+    maxUnavailable: 0
+
+deployment_bot:
+  command: []
+  baseArgs: []
+
+  health:
+    healthpath: "/health"
+    liveness_initialdelay: 5
+    readiness_initialdelay: 5
+
+  # plain environment variables
+  plain:
+    ARGOCD_URL: https://argocd-server
+    ARGOCD_VERIFY_SSL: "false"
+    ARGOCD_LOG_TAIL_LINES: "50"
+    # Slack user IDs that may run commands, e.g. U0123ABCD,U0456EFGH. Empty allows everyone.
+    ALLOWED_USERS: ""
+    ROLLBACK_TABLE_FIELDS: ""
+    AUTO_DISABLE_SYNC_ON_ROLLBACK: "false"
+    BOT_NAME: ArgoCD Deployment Bot
+
+  # Stored in a Secret that the chart creates.
+  secrets:
+    SLACK_TOKEN: ""
+    SIGNING_SECRET: ""
+    ARGOCD_TOKEN: ""
+  # Or name a Secret you created yourself with those three keys. The chart
+  # then creates none, and no token has to be in a values file.
+  existingSecret: ""
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

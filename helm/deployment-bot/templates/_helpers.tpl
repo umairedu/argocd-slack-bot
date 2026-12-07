@@ -36,9 +36,7 @@ Common labels
 {{- define "deployment-bot.labels" -}}
 helm.sh/chart: {{ include "deployment-bot.chart" . }}
 {{ include "deployment-bot.selectorLabels" . }}
-{{- if .Values.tag_version }}
-app.kubernetes.io/version: {{ .Values.tag_version | quote }}
-{{- end }}
+app.kubernetes.io/version: {{ .Values.tag_version | default .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
@@ -62,13 +60,17 @@ Create the name of the service account to use
 {{- end }}
 
 
+{{- define "deployment-bot.secretName" -}}
+{{- default (printf "%s-secrets" (include "deployment-bot.fullname" .)) .Values.deployment_bot.existingSecret }}
+{{- end }}
+
 {{- define "helpers.list-env-variables"}}
-{{- $SecretName := include "deployment-bot.fullname" . -}}
+{{- $SecretName := include "deployment-bot.secretName" . -}}
 {{- range $key, $val := .Values.deployment_bot.secrets }}
     - name: {{ $key }}
       valueFrom:
         secretKeyRef:
-          name: {{ $SecretName }}-secrets
+          name: {{ $SecretName }}
           key: {{ $key }}
 {{- end}}
 {{- range $key, $val := .Values.deployment_bot.plain }}

@@ -1,8 +1,9 @@
 apiVersion: v2
 name: deployment-bot
-description: A Helm chart for deployment-bot
+description: Slack bot to sync and roll back ArgoCD applications
 type: application
-version: 0.1.9
+version: 0.2.0
+appVersion: "1.0.0"
 
 maintainers:
   - name: Umairedu

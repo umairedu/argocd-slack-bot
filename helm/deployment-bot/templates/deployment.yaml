@@ -17,10 +17,13 @@ spec:
       {{- include "deployment-bot.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
       annotations:
+        {{- if not .Values.deployment_bot.existingSecret }}
+        checksum/secrets: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       labels:
         {{- include "deployment-bot.selectorLabels" . | nindent 8 }}
     spec:
@@ -34,7 +37,7 @@ spec:
       containers:
         - name: {{ .Chart.Name }}
           env:
-	  {{- include "helpers.list-env-variables" . | indent 6 }}
+          {{- include "helpers.list-env-variables" . | indent 6 }}
           {{- with .Values.deployment_bot.command }}
           command:
           {{- range . }}
@@ -49,7 +52,7 @@ spec:
           {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
-          image: "{{ .Values.image.repository }}:{{ .Values.tag_version }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.tag_version | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: {{ .Values.service.name }}
@@ -75,6 +78,12 @@ spec:
             timeoutSeconds: 4
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
