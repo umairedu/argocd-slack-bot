@@ -1,25 +1,15 @@
-FROM python:3.8-slim
-
-LABEL maintainer="Umairedu <umairedu@gmail.com>"
-LABEL description="ArgoCD Deployment Bot"
-
+FROM python:3.13-slim AS deps
+COPY --from=ghcr.io/astral-sh/uv:0.11.8 /uv /bin/uv
 WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
 
-# Install dependencies
-COPY requirements.txt .
-RUN pip3 install --no-cache-dir -r requirements.txt
-
-# Copy application code
-COPY . .
-
-# Set environment variables
-ENV PYTHONUNBUFFERED=1
-
-# Expose port
+FROM python:3.13-slim
+WORKDIR /app
+COPY --from=deps /app/.venv .venv
+COPY *.py ./
+ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
+USER 65534
 EXPOSE 5000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" || exit 1
-
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--timeout", "360", "--access-logfile", "-", "--error-logfile", "-", "--log-level", "info", "main:app"]
+# threads, so a slow ArgoCD call doesn't block Slack's next request
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--threads", "4", "--no-control-socket", "--access-logfile", "-", "main:app"]
