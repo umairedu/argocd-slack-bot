@@ -1,0 +1,24 @@
+# ArgoCD for the test cluster: reachable on localhost:30443, with the same
+# account and permissions the README tells you to give the bot.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  enabled: false
+server:
+  service:
+    type: NodePort
+    nodePortHttps: 30443
+configs:
+  cm:
+    accounts.slackbot: apiKey
+  rbac:
+    policy.default: ""
+    policy.csv: |
+      p, role:slackbot, applications, get, */*, allow
+      p, role:slackbot, applications, sync, */*, allow
+      p, role:slackbot, logs, get, */*, allow
+      p, role:slackbot, repositories, get, *, allow
+      p, role:slackbot, applications, update, */*, allow
+      g, slackbot, role:slackbot
